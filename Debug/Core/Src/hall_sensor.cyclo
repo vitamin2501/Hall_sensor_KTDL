@@ -1,0 +1,6 @@
+../Core/Src/hall_sensor.c:27:6:HallSensor_Init	3
+../Core/Src/hall_sensor.c:41:6:HallSensor_SetCalibration	2
+../Core/Src/hall_sensor.c:50:6:HallSensor_DmaConvCpltCallback	4
+../Core/Src/hall_sensor.c:71:9:HallSensor_Process	22
+../Core/Src/hall_sensor.c:199:6:HallSensor_AutoZero	5
+../Core/Src/hall_sensor.c:228:5:HallSensor_FormatFixed	9
