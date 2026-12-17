@@ -23,12 +23,14 @@ static volatile uint8_t  s_block_ready = 0;
 static float s_v0_norm_cal = 2.500f;
 static float s_sens_norm_cal = HALL_SENS_NOMINAL_V_PER_G;
 static uint8_t s_zeroed = 0;
+static uint8_t s_paused = 0;
 
 void HallSensor_Init(ADC_HandleTypeDef *hadc, TIM_HandleTypeDef *htim)
 {
     s_hadc = hadc;
     s_htim = htim;
     s_block_ready = 0;
+    s_paused = 0;
 
     if (s_hadc != NULL) {
         HAL_ADC_Start_DMA(s_hadc, (uint32_t *)s_dma_buf, HALL_DMA_BUF_LEN);
@@ -36,6 +38,28 @@ void HallSensor_Init(ADC_HandleTypeDef *hadc, TIM_HandleTypeDef *htim)
     if (s_htim != NULL) {
         HAL_TIM_Base_Start(s_htim);
     }
+}
+
+void HallSensor_Pause(void)
+{
+    s_paused = 1;
+    if (s_htim != NULL) {
+        HAL_TIM_Base_Stop(s_htim);
+    }
+}
+
+void HallSensor_Resume(void)
+{
+    s_block_ready = 0;
+    s_paused = 0;
+    if (s_htim != NULL) {
+        HAL_TIM_Base_Start(s_htim);
+    }
+}
+
+uint8_t HallSensor_IsPaused(void)
+{
+    return s_paused;
 }
 
 void HallSensor_SetCalibration(float v0_norm_v, float sens_v_per_g)
@@ -70,7 +94,7 @@ void HallSensor_DmaConvCpltCallback(ADC_HandleTypeDef *hadc)
 
 uint8_t HallSensor_Process(HallData_t *out)
 {
-    if (out == NULL || s_block_ready == 0) {
+    if (out == NULL || s_paused != 0U || s_block_ready == 0) {
         return 0;
     }
 
@@ -194,6 +218,7 @@ uint8_t HallSensor_Process(HallData_t *out)
                       vout_v <= HALL_SAT_MARGIN_V ||
                       vout_v >= (vs_v - HALL_SAT_MARGIN_V)) ? 1U : 0U;
     out->zeroed = s_zeroed;
+    out->paused = s_paused;
 
     return 1;
 }

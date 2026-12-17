@@ -45,11 +45,15 @@ void UI_OLED_Update(const HallData_t *data)
 
     ssd1306_Fill(Black);
 
-    /* ---- Row 1: Header + Polarity / SAT badge ---- */
+    /* ---- Row 1: Header + Polarity / SAT / HOLD badge ---- */
     ssd1306_SetCursor(0, 1);
     ssd1306_WriteString("SS495A", Font_7x10, White);
 
-    if (data->saturated) {
+    if (data->paused) {
+        ssd1306_FillRectangle(84, 0, 127, 10, White);
+        ssd1306_SetCursor(90, 2);
+        ssd1306_WriteString("HOLD", Font_6x8, Black);
+    } else if (data->saturated) {
         ssd1306_FillRectangle(84, 0, 127, 10, White);
         ssd1306_SetCursor(89, 2);
         ssd1306_WriteString("SAT!", Font_6x8, Black);

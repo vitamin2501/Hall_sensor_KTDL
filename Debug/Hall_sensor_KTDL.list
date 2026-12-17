@@ -709,6 +709,8 @@ uint8_t HallSensor_Process(HallData_t *out)
  80007ac:	ed97 7a30 	vldr	s14, [r7, #192]	@ 0xc0
  80007b0:	eec6 7a87 	vdiv.f32	s15, s13, s14
  80007b4:	edc7 7a2f 	vstr	s15, [r7, #188]	@ 0xbc
+    /* Phuong sai: Var = (1/n)*sum(x_i - mean)^2 = (1/n)*sum(x_i^2) - mean^2
+     * (khai trien hang dang thuc: -2*mean^2 + mean^2 = -mean^2, chi can duyet mang 1 lan) */
     float var1 = ((float)sum0_sq / n) - (mean1 * mean1);
  80007b8:	f8d7 30fc 	ldr.w	r3, [r7, #252]	@ 0xfc
  80007bc:	ee07 3a90 	vmov	s15, r3
@@ -724,7 +726,7 @@ uint8_t HallSensor_Process(HallData_t *out)
  80007e0:	eef5 7ac0 	vcmpe.f32	s15, #0.0
  80007e4:	eef1 fa10 	vmrs	APSR_nzcv, fpscr
  80007e8:	d503      	bpl.n	80007f2 <HallSensor_Process+0x12e>
-        var1 = 0.0f;
+        var1 = 0.0f; /* Chan am do sai so lam tron float truoc khi lay can */
  80007ea:	f04f 0300 	mov.w	r3, #0
  80007ee:	f8c7 30f4 	str.w	r3, [r7, #244]	@ 0xf4
     }
@@ -1522,8 +1524,8 @@ int main(void)
   /* USER CODE BEGIN 2 */
   UI_OLED_Init();
  8000f32:	f001 f823 	bl	8001f7c <UI_OLED_Init>
-  HAL_Delay(500);
- 8000f36:	f44f 70fa 	mov.w	r0, #500	@ 0x1f4
+  HAL_Delay(3000);
+ 8000f36:	f640 30b8 	movw	r0, #3000	@ 0xbb8
  8000f3a:	f001 facd 	bl	80024d8 <HAL_Delay>
 
   HallSensor_Init(&hadc1, &htim2);
@@ -1533,9 +1535,9 @@ int main(void)
 
   UI_OLED_ShowZeroing();
  8000f46:	f001 f851 	bl	8001fec <UI_OLED_ShowZeroing>
-  HallSensor_AutoZero(16U, &g_hall);
+  HallSensor_AutoZero(47U, &g_hall);
  8000f4a:	4924      	ldr	r1, [pc, #144]	@ (8000fdc <main+0xd0>)
- 8000f4c:	2010      	movs	r0, #16
+ 8000f4c:	202f      	movs	r0, #47	@ 0x2f
  8000f4e:	f7ff fecb 	bl	8000ce8 <HallSensor_AutoZero>
 
   UART_SendString("ms,raw_pa0,raw_pa1,raw_vref,Vdda,Vs,Vout,B_G,B_mT,sigma_G,sat,vs_clip,rej\r\n");
@@ -1567,9 +1569,9 @@ int main(void)
  8000f78:	d108      	bne.n	8000f8c <main+0x80>
         UI_OLED_ShowZeroing();
  8000f7a:	f001 f837 	bl	8001fec <UI_OLED_ShowZeroing>
-        HallSensor_AutoZero(16U, &g_hall);
+        HallSensor_AutoZero(47U, &g_hall);
  8000f7e:	4917      	ldr	r1, [pc, #92]	@ (8000fdc <main+0xd0>)
- 8000f80:	2010      	movs	r0, #16
+ 8000f80:	202f      	movs	r0, #47	@ 0x2f
  8000f82:	f7ff feb1 	bl	8000ce8 <HallSensor_AutoZero>
         UART_SendString("# ZEROED\r\n");
  8000f86:	4818      	ldr	r0, [pc, #96]	@ (8000fe8 <main+0xdc>)

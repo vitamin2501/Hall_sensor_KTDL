@@ -69,11 +69,15 @@ typedef struct {
     uint8_t saturated;      /* 1 if SS495A output or PA0 ADC is near rails */
     uint8_t vs_clipped;     /* 1 if PA1 ADC clipped/invalid (fallback to 5.0V) */
     uint8_t zeroed;         /* 1 if Auto-Zero completed */
+    uint8_t paused;         /* 1 if measurement is paused/stopped */
     uint16_t rejected_cnt;  /* Number of PA0 outliers rejected by 3-sigma filter */
 } HallData_t;
 
 /* Public API */
 void HallSensor_Init(ADC_HandleTypeDef *hadc, TIM_HandleTypeDef *htim);
+void HallSensor_Pause(void);
+void HallSensor_Resume(void);
+uint8_t HallSensor_IsPaused(void);
 uint8_t HallSensor_Process(HallData_t *out);
 void HallSensor_AutoZero(uint16_t num_blocks, HallData_t *out);
 void HallSensor_SetCalibration(float v0_norm_v, float sens_v_per_g);

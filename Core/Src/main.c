@@ -1,4 +1,4 @@
-/* USER CODE BEGIN Header */
+																																																																																																																																								/* USER CODE BEGIN Header */
 /**
   ******************************************************************************
   * @file           : main.c
@@ -112,12 +112,12 @@ int main(void)
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
   UI_OLED_Init();
-  HAL_Delay(500);
+  HAL_Delay(3000);
 
   HallSensor_Init(&hadc1, &htim2);
 
   UI_OLED_ShowZeroing();
-  HallSensor_AutoZero(16U, &g_hall);
+  HallSensor_AutoZero(47U, &g_hall);
 
   UART_SendString("ms,raw_pa0,raw_pa1,raw_vref,Vdda,Vs,Vout,B_G,B_mT,sigma_G,sat,vs_clip,rej\r\n");
   /* USER CODE END 2 */
@@ -129,13 +129,40 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    /* Optional: send 'Z' or 'z' over UART1 to re-zero at B = 0 */
+    /* Optional UART1 commands:
+     *  - 'z'/'Z': Re-zero at B = 0
+     *  - 's'/'S' or 'p'/'P': Toggle Stop (HOLD) / Resume
+     *  - 'r'/'R': Resume measurement
+     */
     if (__HAL_UART_GET_FLAG(&huart1, UART_FLAG_RXNE)) {
       uint8_t ch = (uint8_t)(huart1.Instance->DR & 0xFFU);
       if (ch == 'z' || ch == 'Z') {
+        if (HallSensor_IsPaused()) {
+          HallSensor_Resume();
+        }
         UI_OLED_ShowZeroing();
-        HallSensor_AutoZero(16U, &g_hall);
+        HallSensor_AutoZero(47U, &g_hall);
+        UI_OLED_Update(&g_hall);
         UART_SendString("# ZEROED\r\n");
+      } else if (ch == 's' || ch == 'S' || ch == 'p' || ch == 'P') {
+        if (HallSensor_IsPaused()) {
+          HallSensor_Resume();
+          g_hall.paused = 0;
+          UI_OLED_Update(&g_hall);
+          UART_SendString("# RESUMED\r\n");
+        } else {
+          HallSensor_Pause();
+          g_hall.paused = 1;
+          UI_OLED_Update(&g_hall);
+          UART_SendString("# PAUSED\r\n");
+        }
+      } else if (ch == 'r' || ch == 'R') {
+        if (HallSensor_IsPaused()) {
+          HallSensor_Resume();
+          g_hall.paused = 0;
+          UI_OLED_Update(&g_hall);
+          UART_SendString("# RESUMED\r\n");
+        }
       }
     }
 

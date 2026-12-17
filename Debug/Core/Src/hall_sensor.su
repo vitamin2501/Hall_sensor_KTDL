@@ -2,5 +2,5 @@
 ../Core/Src/hall_sensor.c:41:6:HallSensor_SetCalibration	16	static
 ../Core/Src/hall_sensor.c:50:6:HallSensor_DmaConvCpltCallback	32	static
 ../Core/Src/hall_sensor.c:71:9:HallSensor_Process	280	static
-../Core/Src/hall_sensor.c:199:6:HallSensor_AutoZero	96	static
-../Core/Src/hall_sensor.c:228:5:HallSensor_FormatFixed	64	static
+../Core/Src/hall_sensor.c:201:6:HallSensor_AutoZero	96	static
+../Core/Src/hall_sensor.c:230:5:HallSensor_FormatFixed	64	static

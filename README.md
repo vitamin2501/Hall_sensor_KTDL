@@ -42,9 +42,9 @@ Dự án đo từ trường sử dụng vi điều khiển **STM32F411** kết h
    - **Data:** `8 bit` | **Parity:** `None` | **Stop:** `1 bit`
 
 ### Bước 2: Chờ tự động lấy mốc 0 (`AUTO ZERO...`)
-- Khi mới bật nguồn, OLED hiện màn hình chào `HALL SS495A` trong `0.5 s`, sau đó chuyển sang:
+- Khi mới bật nguồn, OLED hiện màn hình chào `HALL SS495A` trong **3 giây**, sau đó chuyển sang:
   `AUTO ZERO...` — `Giu B = 0 (khong dua nam cham)`
-- Giữ nguyên **không có nam châm** trong khoảng **1 giây** (`16` block × `64 ms`) để mạch tự đo điện áp nền và đặt mốc `0`.
+- Giữ nguyên **không có nam châm** trong khoảng **3 giây** (`47` block × `64 ms` ≈ `3.01 s`) để mạch tự đo điện áp nền và đặt mốc `0`.
 
 ### Bước 3: Tiến hành đo
 Khi OLED chuyển sang màn hình đo chính:
@@ -58,11 +58,12 @@ Khi OLED chuyển sang màn hình đo chính:
 3. Trên máy tính (nếu nối UART): Mỗi `200 ms` hệ thống gửi 1 dòng CSV theo định dạng:
    `ms,raw_pa0,raw_pa1,raw_vref,Vdda,Vs,Vout,B_G,B_mT,sigma_G,sat,vs_clip,rej`
 
-### Bước 4: Đặt lại mốc 0 khi cần (Re-zero)
-Nếu đổi vị trí/hướng cảm biến làm giá trị nền bị lệch khỏi `0`:
-1. Đưa nam châm ra xa.
-2. Gửi ký tự **`z`** hoặc **`Z`** từ phần mềm Serial trên máy tính (hoặc nhấn nút **Reset** trên mạch).
-3. Chờ ~1 giây để mạch chạy lại `AUTO ZERO...` (trên Serial sẽ in `# ZEROED`), sau đó tiếp tục đo.
+### Bước 4: Tạm dừng / Tiếp tục đo & Đặt lại mốc 0
+- **Dừng đo (HOLD) / Tiếp tục đo:** Gửi ký tự **`s`** (`S`) hoặc **`p`** (`P`) từ phần mềm Serial trên máy tính để bật/tắt chế độ tạm dừng (hoặc gửi **`r`** / **`R`** để tiếp tục đo). Khi dừng, `TIM2` ngừng kích ADC, OLED giữ nguyên giá trị cuối và hiện nhãn **`HOLD`** ở góc trên phải, Serial ngừng xuất CSV và báo `# PAUSED` (khi chạy lại báo `# RESUMED`).
+- **Đặt lại mốc 0 (Re-zero):** Nếu đổi vị trí/hướng cảm biến làm giá trị nền bị lệch khỏi `0`:
+  1. Đưa nam châm ra xa.
+  2. Gửi ký tự **`z`** hoặc **`Z`** từ phần mềm Serial trên máy tính (hoặc nhấn nút **Reset** trên mạch).
+  3. Chờ **3 giây** để mạch chạy lại `AUTO ZERO...` (trên Serial sẽ in `# ZEROED`), sau đó tiếp tục đo.
 
 ---
 
@@ -79,8 +80,9 @@ Nếu đổi vị trí/hướng cảm biến làm giá trị nền bị lệch k
      - **Stop bits:** `1 bit`
      - **Flow control:** `none`
    - Nhấn **New setting**.
-4. **Xem số liệu & Re-zero từ bàn phím:**
+4. **Xem số liệu & Điều khiển từ bàn phím:**
    - Nhấn nút **Reset** trên mạch STM32 (hoặc mới cấp nguồn), màn hình Tera Term sẽ in dòng tiêu đề CSV và cập nhật số đo mỗi `200 ms`.
+   - Gõ **`s`** / **`p`** để **dừng đo (`HOLD`)** hoặc **đo tiếp** (hoặc gõ **`r`** để tiếp tục đo).
    - Khi muốn đặt lại mốc `0` (lúc không có nam châm), bấm chuột vào cửa sổ Tera Term rồi gõ phím **`z`** hoặc **`Z`**. Mạch sẽ báo `# ZEROED` và tự động lấy lại mốc `0`.
 5. **Lưu dữ liệu thành file `.csv` (để mở bằng Excel / Python):**
    - Trước hoặc trong khi đo, vào menu **File $\rightarrow$ Log...**
