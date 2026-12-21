@@ -10,12 +10,12 @@
 static ADC_HandleTypeDef *s_hadc = NULL;
 static TIM_HandleTypeDef *s_htim = NULL;
 
-/* DMA circular buffer: interleaved [PA0, PA1, VREFINT] x HALL_OVERSAMPLE_COUNT */
+/* DMA circular buffer: interleaved [PA6, PA7, VREFINT] x HALL_OVERSAMPLE_COUNT */
 static uint16_t s_dma_buf[HALL_DMA_BUF_LEN];
 
 /* Snapshot buffer & accumulators updated atomically in DMA transfer-complete ISR */
-static uint16_t s_snap_pa0[HALL_OVERSAMPLE_COUNT];
-static volatile uint32_t s_sum_pa1 = 0;
+static uint16_t s_snap_pa6[HALL_OVERSAMPLE_COUNT];
+static volatile uint32_t s_sum_pa7 = 0;
 static volatile uint32_t s_sum_vref = 0;
 static volatile uint8_t  s_block_ready = 0;
 
@@ -82,12 +82,12 @@ void HallSensor_DmaConvCpltCallback(ADC_HandleTypeDef *hadc)
 
     for (uint32_t i = 0; i < HALL_OVERSAMPLE_COUNT; i++) {
         uint32_t base = i * HALL_NUM_CHANNELS;
-        s_snap_pa0[i] = s_dma_buf[base + 0];
+        s_snap_pa6[i] = s_dma_buf[base + 0];
         acc1 += s_dma_buf[base + 1];
         accv += s_dma_buf[base + 2];
     }
 
-    s_sum_pa1 = acc1;
+    s_sum_pa7 = acc1;
     s_sum_vref = accv;
     s_block_ready = 1;
 }
@@ -99,21 +99,21 @@ uint8_t HallSensor_Process(HallData_t *out)
     }
 
     /* Copy snapshot locally and release ISR slot immediately */
-    uint16_t local_pa0[HALL_OVERSAMPLE_COUNT];
+    uint16_t local_pa6[HALL_OVERSAMPLE_COUNT];
     for (uint32_t i = 0; i < HALL_OVERSAMPLE_COUNT; i++) {
-        local_pa0[i] = s_snap_pa0[i];
+        local_pa6[i] = s_snap_pa6[i];
     }
-    uint32_t sum1 = s_sum_pa1;
+    uint32_t sum1 = s_sum_pa7;
     uint32_t sumv = s_sum_vref;
     s_block_ready = 0;
 
     const float n = (float)HALL_OVERSAMPLE_COUNT;
 
-    /* Pass 1: Initial mean & sample std dev on PA0 */
+    /* Pass 1: Initial mean & sample std dev on PA6 */
     uint32_t sum0 = 0;
     uint32_t sum0_sq = 0;
     for (uint32_t i = 0; i < HALL_OVERSAMPLE_COUNT; i++) {
-        uint32_t r = local_pa0[i];
+        uint32_t r = local_pa6[i];
         sum0 += r;
         sum0_sq += r * r;
     }
@@ -140,9 +140,9 @@ uint8_t HallSensor_Process(HallData_t *out)
         kept_cnt = 0;
 
         for (uint32_t i = 0; i < HALL_OVERSAMPLE_COUNT; i++) {
-            float diff = (float)local_pa0[i] - mean1;
+            float diff = (float)local_pa6[i] - mean1;
             if (fabsf(diff) <= threshold) {
-                uint32_t r = local_pa0[i];
+                uint32_t r = local_pa6[i];
                 f_sum += r;
                 f_sum_sq += r * r;
                 kept_cnt++;
@@ -170,8 +170,8 @@ uint8_t HallSensor_Process(HallData_t *out)
     float avg1 = (float)sum1 / n;
     float avgv = (float)sumv / n;
 
-    out->avg_raw_pa0 = avg0;
-    out->avg_raw_pa1 = avg1;
+    out->avg_raw_pa6 = avg0;
+    out->avg_raw_pa7 = avg1;
     out->avg_raw_vref = avgv;
     out->rejected_cnt = rejected_cnt;
 
@@ -183,7 +183,7 @@ uint8_t HallSensor_Process(HallData_t *out)
     }
     out->vdda_v = vdda;
 
-    /* 2. Compute sensor 5V rail voltage (PA1) with clip/sanity fallback */
+    /* 2. Compute sensor 5V rail voltage (PA7) with clip/sanity fallback */
     float vs_v = (avg1 / HALL_ADC_MAX_COUNTS) * vdda * VS_DIV_RATIO;
     uint8_t vs_clipped = 0;
     if (avg1 >= 4090.0f || avg1 < 100.0f || vs_v < 4.0f || vs_v > 6.0f) {
@@ -193,7 +193,7 @@ uint8_t HallSensor_Process(HallData_t *out)
     out->vs_v = vs_v;
     out->vs_clipped = vs_clipped;
 
-    /* 3. Compute SS495A output voltage (PA0) */
+    /* 3. Compute SS495A output voltage (PA6) */
     float vout_v = (avg0 / HALL_ADC_MAX_COUNTS) * vdda * HALL_DIV_RATIO;
     out->vout_v = vout_v;
 

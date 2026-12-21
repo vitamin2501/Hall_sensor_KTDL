@@ -1,6 +1,9 @@
-../Core/Src/hall_sensor.c:27:6:HallSensor_Init	16	static
-../Core/Src/hall_sensor.c:41:6:HallSensor_SetCalibration	16	static
-../Core/Src/hall_sensor.c:50:6:HallSensor_DmaConvCpltCallback	32	static
-../Core/Src/hall_sensor.c:71:9:HallSensor_Process	280	static
-../Core/Src/hall_sensor.c:201:6:HallSensor_AutoZero	96	static
-../Core/Src/hall_sensor.c:230:5:HallSensor_FormatFixed	64	static
+../Core/Src/hall_sensor.c:28:6:HallSensor_Init	16	static
+../Core/Src/hall_sensor.c:43:6:HallSensor_Pause	8	static
+../Core/Src/hall_sensor.c:51:6:HallSensor_Resume	8	static
+../Core/Src/hall_sensor.c:60:9:HallSensor_IsPaused	4	static
+../Core/Src/hall_sensor.c:65:6:HallSensor_SetCalibration	16	static
+../Core/Src/hall_sensor.c:74:6:HallSensor_DmaConvCpltCallback	32	static
+../Core/Src/hall_sensor.c:95:9:HallSensor_Process	280	static
+../Core/Src/hall_sensor.c:226:6:HallSensor_AutoZero	96	static
+../Core/Src/hall_sensor.c:255:5:HallSensor_FormatFixed	64	static

@@ -1,4 +1,4 @@
-																																																																																																																																								/* USER CODE BEGIN Header */
+/* USER CODE BEGIN Header */
 /**
   ******************************************************************************
   * @file           : main.c
@@ -119,7 +119,7 @@ int main(void)
   UI_OLED_ShowZeroing();
   HallSensor_AutoZero(47U, &g_hall);
 
-  UART_SendString("ms,raw_pa0,raw_pa1,raw_vref,Vdda,Vs,Vout,B_G,B_mT,sigma_G,sat,vs_clip,rej\r\n");
+  UART_SendString("ms,raw_pa6,raw_pa7,raw_vref,Vdda,Vs,Vout,B_G,B_mT,sigma_G,sat,vs_clip,rej\r\n");
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -263,7 +263,7 @@ static void MX_ADC1_Init(void)
 
   /** Configure for the selected ADC regular channel its corresponding rank in the sequencer and its sample time.
   */
-  sConfig.Channel = ADC_CHANNEL_0;
+  sConfig.Channel = ADC_CHANNEL_6;
   sConfig.Rank = 1;
   sConfig.SamplingTime = ADC_SAMPLETIME_480CYCLES;
   if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
@@ -273,7 +273,7 @@ static void MX_ADC1_Init(void)
 
   /** Configure for the selected ADC regular channel its corresponding rank in the sequencer and its sample time.
   */
-  sConfig.Channel = ADC_CHANNEL_1;
+  sConfig.Channel = ADC_CHANNEL_7;
   sConfig.Rank = 2;
   if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
   {
@@ -455,13 +455,13 @@ static void UART_SendString(const char *s)
 
 static void UART_LogCsv(const HallData_t *d, uint32_t now_ms)
 {
-  char s_pa0[12], s_pa1[12], s_vr[12];
+  char s_pa6[12], s_pa7[12], s_vr[12];
   char s_vdda[12], s_vs[12], s_vout[12];
   char s_bg[12], s_bmt[12], s_sig[12];
   char tx[160];
 
-  HallSensor_FormatFixed(s_pa0,  sizeof(s_pa0),  d->avg_raw_pa0,  1, 0);
-  HallSensor_FormatFixed(s_pa1,  sizeof(s_pa1),  d->avg_raw_pa1,  1, 0);
+  HallSensor_FormatFixed(s_pa6,  sizeof(s_pa6),  d->avg_raw_pa6,  1, 0);
+  HallSensor_FormatFixed(s_pa7,  sizeof(s_pa7),  d->avg_raw_pa7,  1, 0);
   HallSensor_FormatFixed(s_vr,   sizeof(s_vr),   d->avg_raw_vref, 1, 0);
   HallSensor_FormatFixed(s_vdda, sizeof(s_vdda), d->vdda_v,       3, 0);
   HallSensor_FormatFixed(s_vs,   sizeof(s_vs),   d->vs_v,         3, 0);
@@ -473,7 +473,7 @@ static void UART_LogCsv(const HallData_t *d, uint32_t now_ms)
   snprintf(tx, sizeof(tx),
            "%lu,%s,%s,%s,%s,%s,%s,%s,%s,%s,%u,%u,%u\r\n",
            (unsigned long)now_ms,
-           s_pa0, s_pa1, s_vr,
+           s_pa6, s_pa7, s_vr,
            s_vdda, s_vs, s_vout,
            s_bg, s_bmt, s_sig,
            (unsigned)d->saturated,

@@ -3,7 +3,7 @@
  * @brief   SS495A magnetic field measurement module for STM32F411 (KTDL).
  *          - Timer-triggered ADC1 + DMA2_Stream0 circular oversampling
  *          - Internal VREFINT compensation for true VDDA
- *          - Ratiometric 5V rail compensation (PA1) with clip protection
+ *          - Ratiometric 5V rail compensation (PA7) with clip protection
  *          - Auto-Zero calibration and Type-A noise estimation (sigma)
  */
 
@@ -21,7 +21,7 @@
 #define HALL_R3_OHM                 20000.0f
 #define HALL_DIV_RATIO              ((HALL_R2_OHM + HALL_R3_OHM) / HALL_R3_OHM)
 
-/* 5V rail divider on PA1 (change if you use a different divider for PA1) */
+/* 5V rail divider on PA7 (change if you use a different divider for PA7) */
 #define VS_R2_OHM                   10000.0f
 #define VS_R3_OHM                   20000.0f
 #define VS_DIV_RATIO                ((VS_R2_OHM + VS_R3_OHM) / VS_R3_OHM)
@@ -33,11 +33,11 @@
 #define HALL_SAT_MARGIN_V           0.25f       /* Rail-to-rail swing: 0.2V .. Vs-0.2V */
 
 /* Oversampling: N samples per measurement block at TIM2 = 1 kHz (64 -> 64 ms) */
-#define HALL_NUM_CHANNELS           3U          /* CH0 (PA0), CH1 (PA1), VREFINT */
+#define HALL_NUM_CHANNELS           3U          /* CH6 (PA6), CH7 (PA7), VREFINT */
 #define HALL_OVERSAMPLE_COUNT       64U
 #define HALL_DMA_BUF_LEN            (HALL_NUM_CHANNELS * HALL_OVERSAMPLE_COUNT)
 
-/* 3-sigma outlier rejection filter on PA0 samples (1 = enable, 0 = disable) */
+/* 3-sigma outlier rejection filter on PA6 samples (1 = enable, 0 = disable) */
 #define HALL_USE_3SIGMA_FILTER      1U
 #define HALL_3SIGMA_K               3.0f
 
@@ -48,8 +48,8 @@
 
 /* Measurement result structure */
 typedef struct {
-    float avg_raw_pa0;      /* Averaged 12-bit code on PA0 (SS495A) */
-    float avg_raw_pa1;      /* Averaged 12-bit code on PA1 (5V rail) */
+    float avg_raw_pa6;      /* Averaged 12-bit code on PA6 (SS495A) */
+    float avg_raw_pa7;      /* Averaged 12-bit code on PA7 (5V rail) */
     float avg_raw_vref;     /* Averaged 12-bit code on VREFINT */
 
     float vdda_v;           /* Computed VDDA supply voltage (V) */
@@ -66,11 +66,11 @@ typedef struct {
     float v0_norm_cal;      /* Auto-zeroed null voltage at Vs = 5.0 V (V) */
     float sens_norm_cal;    /* Calibrated sensitivity at Vs = 5.0 V (V/G) */
 
-    uint8_t saturated;      /* 1 if SS495A output or PA0 ADC is near rails */
-    uint8_t vs_clipped;     /* 1 if PA1 ADC clipped/invalid (fallback to 5.0V) */
+    uint8_t saturated;      /* 1 if SS495A output or PA6 ADC is near rails */
+    uint8_t vs_clipped;     /* 1 if PA7 ADC clipped/invalid (fallback to 5.0V) */
     uint8_t zeroed;         /* 1 if Auto-Zero completed */
     uint8_t paused;         /* 1 if measurement is paused/stopped */
-    uint16_t rejected_cnt;  /* Number of PA0 outliers rejected by 3-sigma filter */
+    uint16_t rejected_cnt;  /* Number of PA6 outliers rejected by 3-sigma filter */
 } HallData_t;
 
 /* Public API */
