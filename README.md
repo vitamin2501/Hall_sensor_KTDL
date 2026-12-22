@@ -6,40 +6,23 @@ Dự án đo từ trường sử dụng vi điều khiển **STM32F411** kết h
 
 ## 1. Sơ đồ nối chân (Pinout)
 
-### Cảm biến & Nguồn (`ADC1`)
+### Cảm biến (`ADC1`)
 | Chân STM32 | Chức năng | Ghi chú |
 |---|---|---|
-| `PA6` (`ADC1_IN6`) | Tín hiệu ra của SS495A (`Vout`) | Qua mạch đệm/hạ áp MCP6002 (`R2 = 10kΩ`, `R3 = 20kΩ`) + lọc RC `1kΩ / 100nF` |
-| `PA7` (`ADC1_IN7`) | Đo điện áp nguồn 5V (`Vs`) cấp cho cảm biến | **Không nối thẳng 5V vào `PA7`** — phải qua cầu phân áp `10kΩ / 20kΩ` |
+| `PA6` (`ADC1_IN6`) | Tín hiệu ra của SS495A (`Vout`) | Qua cầu phân áp `R2 = 10 kΩ`, `R3 = 20 kΩ` (nên gắn thêm tụ `100 nF` song song `R3` xuống `GND` để lọc nhiễu) |
 
-#### Chi tiết cách nối mạch vào `PA6` và `PA7`
+#### Chi tiết cách nối mạch vào `PA6`
 
-1. **Đo nguồn 5V (`Vs` $\rightarrow$ `PA7`):**
-   Chân `PA7` chỉ chịu được tối đa `3.3V` (`~3.6V` max), nên **tuyệt đối không nối trực tiếp `Vs (5V)` vào `PA7`**. Hãy mắc cầu phân áp như sau:
-   ```text
-   Vs (nguồn 5V cấp cho SS495A & MCP6002)
-     │
-    [R5 = 10 kΩ]
-     │
-     ├──────────────► PA7 (STM32 ADC1_IN7)   (nên gắn thêm tụ 100nF xuống GND nếu có)
-     │
-    [R6 = 20 kΩ]
-     │
-    GND (chung với GND của STM32)
-   ```
-   - **Một đầu `R5 (10 kΩ)`** nối vào đường **`Vs` (5V)**.
-   - **Điểm nối giữa `R5` và `R6`** kéo dây vào chân **`PA7`** của STM32.
-   - **Đầu còn lại của `R6 (20 kΩ)`** nối xuống **`GND`**.
-   - **Lưu ý nếu nguồn USB hơi cao (`> 4.95 V`):** Với cặp `10k / 20k`, $V_{\text{PA7}} = \frac{2}{3} V_s$, nên khi $V_s \ge 5.0\text{ V}$ thì `PA7` chạm trần `3.3 V` (vẫn an toàn cho chip nhưng OLED sẽ báo `Vs:CLIP`). Nếu muốn đo `Vs` tới `5.5 V` không bị `CLIP`, đổi riêng cặp trở ở `PA7` thành `R5 = 10 kΩ`, `R6 = 15 kΩ` rồi sửa `VS_R3_OHM` trong [Core/Inc/hall_sensor.h](Core/Inc/hall_sensor.h) thành `15000.0f`.
-
-2. **Đo tín hiệu cảm biến (`SS495A` $\rightarrow$ `MCP6002` $\rightarrow$ `PA6`):**
-   ```text
-   Ngõ ra U2:B (chân 7 MCP6002) ────[ R4 = 1 kΩ ]────┬────► PA6 (STM32 ADC1_IN6)
-                                                     │
-                                                 [C3 = 100 nF]
-                                                     │
-                                                    GND
-   ```
+Chân `PA6` chỉ chịu được tối đa `3.3V` (`~3.6V` max), nên **không nối trực tiếp đầu `OUT` của SS495A (nguồn `5V`) vào `PA6`**. Mắc trực tiếp qua cầu phân áp:
+```text
+SS495A OUT ──[ R2 = 10 kΩ ]──┬──► PA6 (STM32 ADC1_IN6)
+                             │
+                        [ R3 = 20 kΩ ]  (nên gắn thêm tụ 100 nF song song R3)
+                             │
+                            GND (chung với GND của STM32)
+```
+- Cấp nguồn **`5 V`** cho SS495A và nối **`GND` chung** với STM32.
+- Nếu thay đổi trị số điện trở `R2` / `R3`, cập nhật lại `HALL_R2_OHM` và `HALL_R3_OHM` trong [Core/Inc/hall_sensor.h](Core/Inc/hall_sensor.h).
 
 ### Màn hình OLED SSD1306 (`I2C1`, địa chỉ `0x3C`)
 | Chân STM32 | Chân OLED |
@@ -82,10 +65,9 @@ Khi OLED chuyển sang màn hình đo chính:
    - **Góc trên phải:** Cực từ trường (`POLE:S` khi `B > +1 G`, `POLE:N` khi `B < -1 G`, `POLE:0` khi gần `0`). Nếu hiện **`SAT!`** nghĩa là từ trường quá mạnh bị bão hòa, cần đưa nam châm ra xa hơn.
    - **Số lớn ở giữa:** Từ trường theo đơn vị **mT**.
    - **Dòng dưới số lớn:** Từ trường theo **Gauss (`G`)** và độ lệch chuẩn nhiễu ngẫu nhiên **`s:...` (`sigma`)**.
-   - **Thanh biểu đồ:** Biểu diễn độ lớn và chiều từ trường trong dải `±670 G`.
-   - **Dòng dưới cùng:** Điện áp đầu ra cảm biến `Vo` và điện áp nguồn cảm biến `Vs` (`Vs:CLIP` nếu `PA7` bị bão hòa/lỗi và mạch tạm dùng giá trị danh định `5.0 V`).
+   - **Dòng dưới cùng:** Điện áp đầu ra cảm biến `Vo` (đã quy đổi về điện áp gốc trước cầu phân áp).
 3. Trên máy tính (nếu nối UART): Mỗi `200 ms` hệ thống gửi 1 dòng CSV theo định dạng:
-   `ms,raw_pa6,raw_pa7,raw_vref,Vdda,Vs,Vout,B_G,B_mT,sigma_G,sat,vs_clip,rej`
+   `ms,raw_pa6,raw_vref,Vdda,Vout,B_G,B_mT,sigma_G,sat,rej`
 
 ### Bước 4: Tạm dừng / Tiếp tục đo & Đặt lại mốc 0
 - **Dừng đo (HOLD) / Tiếp tục đo:** Gửi ký tự **`s`** (`S`) hoặc **`p`** (`P`) từ phần mềm Serial trên máy tính để bật/tắt chế độ tạm dừng (hoặc gửi **`r`** / **`R`** để tiếp tục đo). Khi dừng, `TIM2` ngừng kích ADC, OLED giữ nguyên giá trị cuối và hiện nhãn **`HOLD`** ở góc trên phải, Serial ngừng xuất CSV và báo `# PAUSED` (khi chạy lại báo `# RESUMED`).
@@ -123,6 +105,6 @@ Khi OLED chuyển sang màn hình đo chính:
 ## 4. Cấu trúc code chính
 
 - [Core/Src/main.c](Core/Src/main.c): Khởi tạo ngoại vi, vòng lặp chính (`while(1)`) điều phối đo, cập nhật OLED (`100 ms`), gửi CSV qua UART (`200 ms`) và nhận lệnh `z`/`Z`.
-- [Core/Inc/hall_sensor.h](Core/Inc/hall_sensor.h) & [Core/Src/hall_sensor.c](Core/Src/hall_sensor.c): Thu thập mẫu `ADC1 + DMA2_Stream0` kích bằng `TIM2` (`1 kHz`, `64` mẫu/block), bù `VREFINT`, bù nguồn `Vs`, lọc nhiễu `3-sigma`, tự động lấy mốc `0` và tính `B` (Gauss / mT).
+- [Core/Inc/hall_sensor.h](Core/Inc/hall_sensor.h) & [Core/Src/hall_sensor.c](Core/Src/hall_sensor.c): Thu thập mẫu `ADC1 + DMA2_Stream0` kích bằng `TIM2` (`1 kHz`, `64` mẫu/block), bù `VREFINT`, lọc nhiễu `3-sigma`, tự động lấy mốc `0` và tính `B` (Gauss / mT).
 - [Core/Inc/ui_oled.h](Core/Inc/ui_oled.h) & [Core/Src/ui_oled.c](Core/Src/ui_oled.c): Hiển thị giao diện lên màn hình OLED SSD1306 (`128x64`).
 - [Core/Inc/ssd1306_conf.h](Core/Inc/ssd1306_conf.h): File cấu hình cho thư viện SSD1306 (chọn `STM32F4`, `I2C`, `hi2c1`, địa chỉ `0x3C`, và các font chữ).

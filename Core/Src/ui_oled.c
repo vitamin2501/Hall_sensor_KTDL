@@ -68,55 +68,26 @@ void UI_OLED_Update(const HallData_t *data)
         ssd1306_WriteString("POLE:0", Font_7x10, White);
     }
 
-    ssd1306_Line(0, 11, 127, 11, White);
+    ssd1306_Line(0, 12, 127, 12, White);
 
     /* ---- Row 2: Main value in mT (Font 11x18) ---- */
     HallSensor_FormatFixed(num, sizeof(num), data->b_mt, 2, 1);
     snprintf(line, sizeof(line), "%smT", num);
-    ssd1306_SetCursor(4, 15);
+    ssd1306_SetCursor(4, 18);
     ssd1306_WriteString(line, Font_11x18, White);
 
     /* ---- Row 3: Value in Gauss + random noise (sigma) ---- */
     HallSensor_FormatFixed(num, sizeof(num), data->b_gauss, 1, 1);
     HallSensor_FormatFixed(num2, sizeof(num2), data->sigma_raw_g, 1, 0);
     snprintf(line, sizeof(line), "%sG s:%s", num, num2);
-    ssd1306_SetCursor(2, 35);
+    ssd1306_SetCursor(4, 41);
     ssd1306_WriteString(line, Font_7x10, White);
 
-    /* ---- Row 4: Centered bargraph (+/-670 G) ---- */
-    const int x_left = 2;
-    const int x_right = 125;
-    const int x_center = 64;
-    const int y_top = 46;
-    const int y_bot = 52;
-    const int half_span = 60;
-
-    ssd1306_DrawRectangle((uint8_t)x_left, (uint8_t)y_top, (uint8_t)x_right, (uint8_t)y_bot, White);
-    ssd1306_Line((uint8_t)x_center, (uint8_t)(y_top - 1), (uint8_t)x_center, (uint8_t)(y_bot + 1), White);
-
-    float ratio = data->b_gauss / HALL_RANGE_GAUSS;
-    if (ratio > 1.0f)  ratio = 1.0f;
-    if (ratio < -1.0f) ratio = -1.0f;
-
-    int bar_len = (int)(ratio * (float)half_span);
-    if (bar_len > 0) {
-        ssd1306_FillRectangle((uint8_t)x_center, (uint8_t)(y_top + 1),
-                              (uint8_t)(x_center + bar_len), (uint8_t)(y_bot - 1), White);
-    } else if (bar_len < 0) {
-        ssd1306_FillRectangle((uint8_t)(x_center + bar_len), (uint8_t)(y_top + 1),
-                              (uint8_t)x_center, (uint8_t)(y_bot - 1), White);
-    }
-
-    /* ---- Row 5: Bottom voltage diagnostics ---- */
+    /* ---- Row 4: Bottom voltage diagnostic (Vo only) ---- */
     HallSensor_FormatFixed(num, sizeof(num), data->vout_v, 2, 0);
-    if (data->vs_clipped) {
-        snprintf(line, sizeof(line), "Vo:%sV Vs:CLIP", num);
-    } else {
-        HallSensor_FormatFixed(num2, sizeof(num2), data->vs_v, 2, 0);
-        snprintf(line, sizeof(line), "Vo:%sV Vs:%sV", num, num2);
-    }
-    ssd1306_SetCursor(2, 56);
-    ssd1306_WriteString(line, Font_6x8, White);
+    snprintf(line, sizeof(line), "Vo: %s V", num);
+    ssd1306_SetCursor(4, 53);
+    ssd1306_WriteString(line, Font_7x10, White);
 
     ssd1306_UpdateScreen();
 }

@@ -112,14 +112,14 @@ int main(void)
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
   UI_OLED_Init();
-  HAL_Delay(3000);
+  HAL_Delay(3000); /* Cho man hinh splash va nguon/cam bien on dinh truoc khi hieu chuan */
 
-  HallSensor_Init(&hadc1, &htim2);
+  HallSensor_Init(&hadc1, &htim2); /* Bat ADC1+DMA circular truoc, roi moi bat TIM2 1 kHz */
 
   UI_OLED_ShowZeroing();
-  HallSensor_AutoZero(47U, &g_hall);
+  HallSensor_AutoZero(47U, &g_hall); /* Lay TB 47 block (47 * 64 ms ~ 3 s) lam diem 0 (B = 0) */
 
-  UART_SendString("ms,raw_pa6,raw_pa7,raw_vref,Vdda,Vs,Vout,B_G,B_mT,sigma_G,sat,vs_clip,rej\r\n");
+  UART_SendString("ms,raw_pa6,raw_vref,Vdda,Vout,B_G,B_mT,sigma_G,sat,rej\r\n");
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -129,10 +129,10 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    /* Optional UART1 commands:
-     *  - 'z'/'Z': Re-zero at B = 0
-     *  - 's'/'S' or 'p'/'P': Toggle Stop (HOLD) / Resume
-     *  - 'r'/'R': Resume measurement
+    /* Doc lenh UART kieu khong chan (non-blocking) qua co RXNE:
+     *  - 'z'/'Z': Lay lai diem 0 (Auto-Zero 47 block ~ 3 s)
+     *  - 's'/'S' hoac 'p'/'P': Bat/tat che do HOLD (tam dung/tiep tuc TIM2)
+     *  - 'r'/'R': Tiep tuc do neu dang tam dung
      */
     if (__HAL_UART_GET_FLAG(&huart1, UART_FLAG_RXNE)) {
       uint8_t ch = (uint8_t)(huart1.Instance->DR & 0xFFU);
@@ -169,6 +169,8 @@ int main(void)
     if (HallSensor_Process(&g_hall)) {
       uint32_t now = HAL_GetTick();
 
+      /* Gioi han nhip cap nhat OLED (100 ms) va UART (200 ms) doc lap voi chu ky do 64 ms
+       * de tranh nghen bus I2C/UART ma van xu ly het moi block moi tu DMA. */
       if ((now - g_last_oled_ms) >= 100U) {
         g_last_oled_ms = now;
         UI_OLED_Update(&g_hall);
@@ -253,7 +255,7 @@ static void MX_ADC1_Init(void)
   hadc1.Init.ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_RISING;
   hadc1.Init.ExternalTrigConv = ADC_EXTERNALTRIGCONV_T2_TRGO;
   hadc1.Init.DataAlign = ADC_DATAALIGN_RIGHT;
-  hadc1.Init.NbrOfConversion = 3;
+  hadc1.Init.NbrOfConversion = 2;
   hadc1.Init.DMAContinuousRequests = ENABLE;
   hadc1.Init.EOCSelection = ADC_EOC_SINGLE_CONV;
   if (HAL_ADC_Init(&hadc1) != HAL_OK)
@@ -273,23 +275,17 @@ static void MX_ADC1_Init(void)
 
   /** Configure for the selected ADC regular channel its corresponding rank in the sequencer and its sample time.
   */
-  sConfig.Channel = ADC_CHANNEL_7;
+  sConfig.Channel = ADC_CHANNEL_VREFINT;
   sConfig.Rank = 2;
   if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
   {
     Error_Handler();
   }
-
-  /** Configure for the selected ADC regular channel its corresponding rank in the sequencer and its sample time.
-  */
-  sConfig.Channel = ADC_CHANNEL_VREFINT;
-  sConfig.Rank = 3;
-  if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
-  {
-    Error_Handler();
-  }
   /* USER CODE BEGIN ADC1_Init 2 */
-
+  /* Tom tat ban chat ADC1: 12-bit, che do Scan 2 kenh (Rank1=PA6, Rank2=VREFINT),
+   * khong chay Continuous ma kich bang canh len TIM2_TRGO (1 kHz). SamplingTime
+   * 480 chu ky dam bao tu lay mau du thoi gian nap day voi tro khang cao cua VREFINT.
+   * DMAContinuousRequests = ENABLE giup DMA tu dong ghi vong tron lien tuc. */
   /* USER CODE END ADC1_Init 2 */
 
 }
@@ -368,7 +364,9 @@ static void MX_TIM2_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN TIM2_Init 2 */
-
+  /* Clock HSI = 16 MHz, Prescaler = 15 (chia 16), Period = 999 (chia 1000)
+   * => f_TIM2 = 16 MHz / ((15 + 1) * (999 + 1)) = 1 kHz (chu ky 1 ms).
+   * Moi su kien Update phat 1 xung TRGO de kich ADC1 chuyen doi 1 cap [PA6, VREFINT]. */
   /* USER CODE END TIM2_Init 2 */
 
 }
@@ -443,6 +441,8 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+/* Callback yeu (weak) cua thu vien HAL, duoc goi tu ngat DMA2_Stream0 moi khi
+ * DMA ghi day 128 phan tu (64 cap mau). Chuyen tiep vao module hall_sensor. */
 void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
 {
   HallSensor_DmaConvCpltCallback(hadc);
@@ -455,29 +455,26 @@ static void UART_SendString(const char *s)
 
 static void UART_LogCsv(const HallData_t *d, uint32_t now_ms)
 {
-  char s_pa6[12], s_pa7[12], s_vr[12];
-  char s_vdda[12], s_vs[12], s_vout[12];
+  char s_pa6[12], s_vr[12];
+  char s_vdda[12], s_vout[12];
   char s_bg[12], s_bmt[12], s_sig[12];
   char tx[160];
 
   HallSensor_FormatFixed(s_pa6,  sizeof(s_pa6),  d->avg_raw_pa6,  1, 0);
-  HallSensor_FormatFixed(s_pa7,  sizeof(s_pa7),  d->avg_raw_pa7,  1, 0);
   HallSensor_FormatFixed(s_vr,   sizeof(s_vr),   d->avg_raw_vref, 1, 0);
   HallSensor_FormatFixed(s_vdda, sizeof(s_vdda), d->vdda_v,       3, 0);
-  HallSensor_FormatFixed(s_vs,   sizeof(s_vs),   d->vs_v,         3, 0);
   HallSensor_FormatFixed(s_vout, sizeof(s_vout), d->vout_v,       4, 0);
   HallSensor_FormatFixed(s_bg,   sizeof(s_bg),   d->b_gauss,      2, 1);
   HallSensor_FormatFixed(s_bmt,  sizeof(s_bmt),  d->b_mt,         3, 1);
   HallSensor_FormatFixed(s_sig,  sizeof(s_sig),  d->sigma_raw_g,  2, 0);
 
   snprintf(tx, sizeof(tx),
-           "%lu,%s,%s,%s,%s,%s,%s,%s,%s,%s,%u,%u,%u\r\n",
+           "%lu,%s,%s,%s,%s,%s,%s,%s,%u,%u\r\n",
            (unsigned long)now_ms,
-           s_pa6, s_pa7, s_vr,
-           s_vdda, s_vs, s_vout,
+           s_pa6, s_vr,
+           s_vdda, s_vout,
            s_bg, s_bmt, s_sig,
            (unsigned)d->saturated,
-           (unsigned)d->vs_clipped,
            (unsigned)d->rejected_cnt);
   UART_SendString(tx);
 }
